@@ -1,0 +1,1084 @@
+---
+title: "Math_Stats_II_Final"
+author: "Aubree Thompson"
+date: "`r Sys.Date()`"
+output:
+  word_document: default
+  html_document: default
+---
+
+```{r}
+#install.packages("readxl", type = "source")
+library(readxl)  
+library(ggplot2)
+library(dplyr)
+library(tidyr)
+
+study_data <- read_excel("study_habits_data.xlsx")
+#view(study_data)
+
+# Given research question: Is there a difference in study habits between college students aged 25 and older versus students aged 18–24?
+
+# Chosen three variables: work_study_balance, study_efficiency, and library_visits_week
+```
+
+# Exploratory Data Analysis
+```{r}
+traditional <- subset(study_data, student_category == "Traditional (18-24)")
+nontraditional <- subset(study_data, student_category == "Non-traditional (25+)")
+
+t_ws_balance <- traditional$work_study_balance
+nt_ws_balance <- nontraditional$work_study_balance
+
+t_study_effic <- traditional$study_efficiency
+nt_study_effic <- nontraditional$study_efficiency
+
+t_lib_visits <- traditional$library_visits_week
+nt_lib_visits <- nontraditional$library_visits_week
+
+summary_table <- data.frame(
+  variable = c(
+    "Traditional: work_study_balance",
+    "Non-traditional: work_study_balance",
+    "Traditional: study_efficiency",
+    "Non-traditional: study_efficiency",
+    "Traditional: library_visits_week",
+    "Non-traditional: library_visits_week"
+  ),
+  n = c(
+    sum(!is.na(t_ws_balance)),
+    sum(!is.na(nt_ws_balance)),
+    sum(!is.na(t_study_effic)),
+    sum(!is.na(nt_study_effic)),
+    sum(!is.na(t_lib_visits)),
+    sum(!is.na(nt_lib_visits))
+  ),
+  mean = c(
+    mean(t_ws_balance, na.rm = TRUE),
+    mean(nt_ws_balance, na.rm = TRUE),
+    mean(t_study_effic, na.rm = TRUE),
+    mean(nt_study_effic, na.rm = TRUE),
+    mean(t_lib_visits, na.rm = TRUE),
+    mean(nt_lib_visits, na.rm = TRUE)
+  ),
+  median = c(
+    median(t_ws_balance, na.rm = TRUE),
+    median(nt_ws_balance, na.rm = TRUE),
+    median(t_study_effic, na.rm = TRUE),
+    median(nt_study_effic, na.rm = TRUE),
+    median(t_lib_visits, na.rm = TRUE),
+    median(nt_lib_visits, na.rm = TRUE)
+  ),
+  variance = c(
+    var(t_ws_balance, na.rm = TRUE),
+    var(nt_ws_balance, na.rm = TRUE),
+    var(t_study_effic, na.rm = TRUE),
+    var(nt_study_effic, na.rm = TRUE),
+    var(t_lib_visits, na.rm = TRUE),
+    var(nt_lib_visits, na.rm = TRUE)
+  )
+)
+
+summary_table
+
+ggplot(study_data, aes(x = student_category, y = work_study_balance, fill = student_category)) +
+  geom_boxplot() +
+  labs(
+    title = "Traditional vs. Non-Traditional Students: Work Study Balance",
+    x = "Student Category",
+    y = "Work Study Balance"
+  )
+
+ggplot(study_data, aes(x = student_category, y = study_efficiency, fill = student_category)) +
+  geom_boxplot() +
+  labs(
+    title = "Traditional vs. Non-Traditional Students: Study Efficiency",
+    x = "Student Category",
+    y = "Study Efficiency"
+  )
+
+ggplot(study_data, aes(x = student_category, y = library_visits_week, fill = student_category)) +
+  geom_boxplot() +
+  labs(
+    title = "Traditional vs. Non-Traditional Students: Library Visits Per Week",
+    x = "Student Category",
+    y = "Library Visits Per Week"
+  )
+```
+
+# Two-Tailed Hypothesis Test of Two Variances
+
+## Work Study Balance
+
+$$
+H_0: \sigma_t^2 = \sigma_n^2
+$$
+$$
+H_1: \sigma_t^2 \ne \sigma_n^2
+$$
+```{r}
+
+f_decision <- function(F_test_stat, F_crit) {
+  cat("Test statistic is:", round(F_test_stat, 4), "\n")
+  cat("Critical value is:", round(F_crit, 4), "\n")
+  
+  if (F_test_stat > F_crit) {
+    cat(
+      "Reject the null hypothesis because the test statistic F =",
+      round(F_test_stat, 4),
+      "is greater than the critical value",
+      round(F_crit, 4), ".\n"
+    )
+    cat("There is significant evidence to show that the population variances are not equal, thus we will use Welch's t-test when testing the two means.\n")
+  } else {
+    cat(
+      "Fail to reject the null hypothesis because the test statistic F =",
+      round(F_test_stat, 4),
+      "is not greater than the critical value",
+      round(F_crit, 4), ".\n"
+    )
+    cat("There is not significant evidence to show that the population variances are not equal, thus we can use a pooled t-test when testing the two means.\n")
+  }
+}
+
+S2_t_ws <- var(t_ws_balance)
+S2_nt_ws <- var(nt_ws_balance)
+
+n_t <- length(t_ws_balance)
+n_nt <- length(nt_ws_balance)
+
+F_test_stat <- (S2_t_ws/S2_nt_ws)
+F_crit <-qf(0.95, n_t - 1, n_nt - 1)
+
+f_decision(F_test_stat, F_crit)
+
+```
+
+## Study Efficiency 
+
+$$
+H_0: \sigma_t^2 = \sigma_n^2
+$$
+
+$$
+H_1: \sigma_t^2 \ne \sigma_n^2
+$$
+```{r}
+S2_t_se <- var(t_study_effic)
+S2_nt_se <- var(nt_study_effic)
+
+F_test_stat <- (S2_t_se/S2_nt_se)
+F_crit <-qf(0.95, n_t - 1, n_nt - 1)
+
+f_decision(F_test_stat, F_crit)
+
+```
+
+## Library Visits Per Week
+$$
+H_0: \sigma_t^2 = \sigma_n^2
+$$
+
+
+$$
+H_1: \sigma_t^2 \ne \sigma_n^2
+$$
+
+```{r}
+S2_t_lv <- var(t_lib_visits)
+S2_nt_lv <- var(nt_lib_visits)
+
+F_test_stat <- (S2_t_lv/S2_nt_lv)
+F_crit <- qf(0.95, n_t - 1, n_nt - 1)
+
+f_decision(F_test_stat, F_crit)
+
+```
+# Two-Tailed Hypothesis Test for Two Means
+
+## Work Study Balance - Welch's T-Test
+$$
+H_0: \mu_t = \mu_n
+$$
+
+
+$$
+H_1: \mu_t \ne \mu_n
+$$
+```{r, fig.width=12, fig.height=6}
+
+t_decision <- function(variable, test_stat, df, alpha, alternative, test_type) {
+  
+  if (alternative == "not equal to") {
+    t_crit_right <- qt(1 - alpha / 2, df)
+    t_crit_left <- -t_crit_right
+    reject <- abs(test_stat) > t_crit_right
+    
+    p_value <- 2 * pt(-abs(test_stat), df)
+    
+    cat("\n", test_type, "-", variable, "\n")
+    cat("Test statistic:", round(test_stat, 4), "\n")
+    cat("Degrees of freedom:", round(df, 4), "\n")
+    cat("Critical values: ±", round(t_crit_right, 4), "\n")
+    cat("Each rejection region has area alpha/2 =", alpha / 2, "\n")
+    # Will show up as 0 when using regular round(p_value, 6) if it is very small.
+    cat("P-value:", format.pval(p_value, digits = 6, eps = .Machine$double.xmin), "\n")
+  }
+  
+  else if (alternative == "greater than") {
+    t_crit_right <- qt(1 - alpha, df)
+    t_crit_left <- NA
+    reject <- test_stat > t_crit_right
+    
+    p_value <- pt(test_stat, df, lower.tail = FALSE)
+    
+    cat("\n", test_type, "-", variable, "\n")
+    cat("Test statistic:", round(test_stat, 4), "\n")
+    cat("Degrees of freedom:", round(df, 4), "\n")
+    cat("Right-tail critical value:", round(t_crit_right, 4), "\n")
+    cat("Rejection region area = alpha =", alpha, "\n")
+    # Will show up as 0 when using regular round(p_value, 6) if it is very small.
+    cat("P-value:", format.pval(p_value, digits = 6, eps = .Machine$double.xmin), "\n")
+  }
+  
+  else if (alternative == "less than") {
+    t_crit_left <- qt(alpha, df)
+    t_crit_right <- NA
+    reject <- test_stat < t_crit_left
+    
+    p_value <- pt(test_stat, df, lower.tail = TRUE)
+    
+    cat("\n", test_type, "-", variable, "\n")
+    cat("Test statistic:", round(test_stat, 4), "\n")
+    cat("Degrees of freedom:", round(df, 4), "\n")
+    cat("Left-tail critical value:", round(t_crit_left, 4), "\n")
+    cat("Rejection region area = alpha =", alpha, "\n")
+    # Will show up as 0 when using regular round(p_value, 6) if it is very small.
+    cat("P-value:", format.pval(p_value, digits = 6, eps = .Machine$double.xmin), "\n")
+  }
+  
+  else {
+    stop("alternative must be 'not equal to', 'greater than', or 'less than'")
+  }
+  
+  if (reject) {
+    cat("Reject the null hypothesis.\n")
+    cat("There is significant evidence that the mean of traditional students'",
+        variable, "is", alternative, "the mean of non-traditional students.\n")
+  } else {
+    cat("Fail to reject the null hypothesis.\n")
+    cat("There is not enough evidence to support that the mean of traditional students'",
+        variable, "is", alternative, "the mean of non-traditional students.\n")
+  }
+  
+  return(data.frame(
+    variable = variable,
+    test_type = test_type,
+    test_stat = test_stat,
+    df = df,
+    alpha = alpha,
+    alternative = alternative,
+    t_crit_left = t_crit_left,
+    t_crit_right = t_crit_right,
+    p_value = p_value,
+    reject = reject
+  ))
+}
+
+welch_t_test <- function(traditional_var, nontraditional_var, null_diff, alpha=0.10){
+  
+  x_bar <- mean(traditional_var)
+  y_bar <- mean(nontraditional_var)
+  
+  x_s2 <- var(traditional_var)
+  y_s2 <- var(nontraditional_var)
+  
+  nx <- length(traditional_var)
+  ny <- length(nontraditional_var)
+  
+  test_stat <- ((x_bar - y_bar) - null_diff) / sqrt((x_s2 / nx) + (y_s2 / ny))
+  
+  r <- (((x_s2 / nx) + (y_s2 / ny)) ^ 2) / (((1/(nx - 1)) * (x_s2 / nx ) ^ 2 ) + ((1/(ny - 1)) * (y_s2 / ny ) ^ 2 ))
+  r <- floor(r)
+  
+  t_crit <- qt(1 - alpha / 2, r)
+
+  ci_lower <- (x_bar - y_bar) - t_crit * sqrt((x_s2 / nx) + (y_s2 / ny))
+  ci_upper <- (x_bar - y_bar) + t_crit * sqrt((x_s2 / nx) + (y_s2 / ny))
+  
+  return(list(t = test_stat, df = r, lower = ci_lower, upper = ci_upper))
+}
+
+work_study_result <- welch_t_test(t_ws_balance, nt_ws_balance, 0)
+work_study_t <- work_study_result$t
+work_study_df <-work_study_result$df
+
+ws_two_sided <- t_decision("work study balance", work_study_t, work_study_df, 0.10, "not equal to", "Two-Sided")
+```
+
+
+## Study Efficiency - Pooled T-Test
+$$
+H_0: \mu_t = \mu_n
+$$
+
+
+$$
+H_1: \mu_t \ne \mu_n
+$$
+
+```{r} 
+
+pooled_t_test <- function(traditional_var, nontraditional_var, null_diff, alpha = 0.10){
+  x_bar <- mean(traditional_var)
+  y_bar <- mean(nontraditional_var)
+  
+  nx <- length(traditional_var)
+  ny <- length(nontraditional_var) 
+  
+  sx2 <- var(traditional_var)
+  sy2 <- var(nontraditional_var)
+  
+  sp2 <- (((nx-1) * sx2) + ((ny-1) * sy2)) / (nx + ny - 2)
+  
+  t_test_stat <- (((x_bar - y_bar) - null_diff) / sqrt(sp2 * ((1/nx)+(1/ny))))
+  df <- (nx + ny - 2)
+  
+  t_crit <- qt(1 - alpha / 2, df)
+  
+  ci_lower <- (x_bar - y_bar) - t_crit * sqrt(sp2 * ((1/nx)+(1/ny)))
+  ci_upper <- (x_bar - y_bar) + t_crit * sqrt(sp2 * ((1/nx)+(1/ny)))
+  
+  return(list(t = t_test_stat, df = df, lower = ci_lower, upper = ci_upper))
+}
+
+study_effic_pooled_result <- pooled_t_test(t_study_effic, nt_study_effic, 0)
+study_effic_t_stat <- study_effic_pooled_result$t
+study_effic_df <- study_effic_pooled_result$df
+
+se_two_sided <- t_decision("study efficiency", study_effic_t_stat, study_effic_df, 0.10, "not equal to", "Two-Sided")
+
+```
+
+## Library Visits Per Week - Pooled T-Test
+$$
+H_0: \mu_t = \mu_n
+$$
+$$
+H_1: \mu_t \ne \mu_n
+$$
+
+```{r} 
+
+library_pooled_result <- pooled_t_test(t_lib_visits, nt_lib_visits, 0)
+lib_t_stat <- library_pooled_result$t
+lib_df <- library_pooled_result$df
+
+lv_two_sided <- t_decision("library visits per week", lib_t_stat, lib_df, 0.10, "not equal to", "Two-Sided")
+
+
+```
+
+## Exactly How do the Means Differ Between Student Category?
+### Viewing Side-By-Side Distributions
+#### Traditional Student's Have Higher Work Study Balance
+```{r}
+ggplot(study_data, aes(x = work_study_balance, fill = student_category)) +
+  geom_density(alpha = 0.5) +
+  labs(title = "Non-Traditional vs. Traditional Students: Work Study Balance") +
+  theme_minimal()
+
+
+cat("90% Confidence Interval for Traditional vs. Non-Traditions students' work study balance: [", work_study_result$lower, ",", work_study_result$upper, "].\n" )
+cat("The confidence interval does not contain zero, which agrees with the statement that the means of work study balance are different across student category.\n")
+cat("The confidence interval contains only positive numbers, indicating that traditional students have a higher work study balance than non-traditional students.")
+
+```
+
+#### Non-Traditional Students Have a Higher Study Effeciency
+```{r}
+ggplot(study_data, aes(x = study_efficiency, fill = student_category)) +
+  geom_density(alpha = 0.5) +
+  labs(title = "Non-Traditional vs. Traditional Students: Study Effeciency") +
+  theme_minimal()
+
+cat("90% Confidence Interval for Traditional vs. Non-Traditions students' study efficiency: [", study_effic_pooled_result$lower, ",", study_effic_pooled_result$upper, "].\n" )
+cat("The confidence interval does not contain zero, which agrees with the statement that the means of study efficiency are different across student category.\n")
+cat("The confidence interval contains only negatuve numbers, indicating that traditional students have a lower study efficiency than non-traditional students.")
+
+```
+
+#### Traditional Students Visit The Library More Times Per Week
+```{r}
+ggplot(study_data, aes(x = library_visits_week, fill = student_category)) +
+  geom_density(alpha = 0.5) +
+  labs(title = "Non-Traditional vs. Traditional Students: Library Visits Per Week") +
+  theme_minimal()
+
+cat("90% Confidence Interval for Traditional vs. Non-Traditions students' library visits per week: [", library_pooled_result$lower, ",", library_pooled_result$upper, "].\n" )
+cat("The confidence interval does not contain zero, which agrees with the statement that the means of library visists per week are different across student category.\n")
+cat("The confidence interval contains only positive numbers, indicating that traditional students visit the library more frequently in a week than non-traditional students.")
+
+```
+
+# Official One-Sided Hypothesis Tests of Two Means
+
+## Work Study Balance - Welch Test
+$$
+H_0: \mu_t = \mu_n
+$$
+$$
+H_1: \mu_t > \mu_n
+$$
+```{r, fig.width=21, fig.height=6}
+
+# same test-stat and degrees of freedom as the two-tailed test
+ws_one_sided <- t_decision("work study balance", work_study_t, work_study_df, 0.10, "greater than", "One-Sided")
+
+# Utilized AI to create the following graph:
+x_min <- min(
+  -4,
+  ws_two_sided$t_crit_left,
+  ws_two_sided$test_stat
+) - 0.5
+
+x_max <- max(
+  4,
+  ws_two_sided$t_crit_right,
+  ws_one_sided$t_crit_right,
+  ws_two_sided$test_stat
+) + 0.5
+
+x_vals <- seq(x_min, x_max, length.out = 2000)
+
+work_study_graph_data <- data.frame(
+  x = x_vals,
+  y = dt(x_vals, df = ws_two_sided$df)
+)
+
+# Labels for the x-axis points
+# y_point keeps the dots on the x-axis.
+# y_label places the text labels below the x-axis.
+ws_axis_labels <- data.frame(
+  x = c(
+    ws_two_sided$t_crit_left,
+    ws_one_sided$t_crit_right,
+    ws_two_sided$t_crit_right,
+    ws_two_sided$test_stat
+  ),
+  y_point = c(0, 0, 0, 0),
+  y_label = c(-0.06, -0.09, -0.06, -0.06),
+  label = c(
+    paste0("-t crit\n", round(ws_two_sided$t_crit_left, 3)),
+    paste0("1-sided crit\n", round(ws_one_sided$t_crit_right, 3)),
+    paste0("+t crit\n", round(ws_two_sided$t_crit_right, 3)),
+    paste0("test stat\n", round(ws_two_sided$test_stat, 3))
+  )
+)
+
+ggplot(work_study_graph_data, aes(x = x, y = y)) +
+  
+  # Two-sided rejection regions
+  geom_area(
+    data = subset(work_study_graph_data, x <= ws_two_sided$t_crit_left),
+    aes(x = x, y = y),
+    fill = "red",
+    alpha = 0.25
+  ) +
+  geom_area(
+    data = subset(work_study_graph_data, x >= ws_two_sided$t_crit_right),
+    aes(x = x, y = y),
+    fill = "red",
+    alpha = 0.25
+  ) +
+  
+  # One-sided rejection region
+  geom_area(
+    data = subset(work_study_graph_data, x >= ws_one_sided$t_crit_right),
+    aes(x = x, y = y),
+    fill = "blue",
+    alpha = 0.25
+  ) +
+  
+  # t-distribution curve
+  geom_line(linewidth = 1) +
+  
+  # Bounded critical value and test statistic lines
+  geom_segment(
+    aes(
+      x = ws_two_sided$t_crit_left,
+      xend = ws_two_sided$t_crit_left,
+      y = 0,
+      yend = dt(ws_two_sided$t_crit_left, df = ws_two_sided$df)
+    ),
+    linetype = "dashed",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = ws_two_sided$t_crit_right,
+      xend = ws_two_sided$t_crit_right,
+      y = 0,
+      yend = dt(ws_two_sided$t_crit_right, df = ws_two_sided$df)
+    ),
+    linetype = "dashed",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = ws_one_sided$t_crit_right,
+      xend = ws_one_sided$t_crit_right,
+      y = 0,
+      yend = dt(ws_one_sided$t_crit_right, df = ws_one_sided$df)
+    ),
+    linetype = "dotdash",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = ws_two_sided$test_stat,
+      xend = ws_two_sided$test_stat,
+      y = 0,
+      yend = dt(ws_two_sided$test_stat, df = ws_two_sided$df)
+    ),
+    linetype = "solid",
+    linewidth = 1.1,
+    inherit.aes = FALSE
+  ) +
+  
+  # Points on the x-axis
+  geom_point(
+    data = ws_axis_labels,
+    aes(x = x, y = y_point),
+    size = 2.5,
+    inherit.aes = FALSE
+  ) +
+  
+  # Labels below the x-axis
+  geom_text(
+    data = ws_axis_labels,
+    aes(x = x, y = y_label, label = label),
+    vjust = 0,
+    size = 3,
+    inherit.aes = FALSE
+  ) +
+  
+  labs(
+    title = "Work Study Balance: T-Distribution",
+    subtitle = paste0(
+      "Two-sided rejection regions: red (each tail has area alpha/2 = ",
+      ws_two_sided$alpha / 2,
+      "); One-sided rejection region: blue (area alpha = ",
+      ws_one_sided$alpha,
+      ")"
+    ),
+    x = "t-value",
+    y = "Density"
+  ) +
+  
+  expand_limits(y = 0.42) +
+  coord_cartesian(xlim = c(x_min, x_max), ylim = c(-0.1, 0.42)) +
+  theme_minimal() +
+  theme(
+    plot.margin = margin(10, 10, 25, 10)
+  )
+
+```
+
+## Study Effeciency - Pooled T-Test
+$$
+H_0: \mu_t = \mu_n
+$$
+$$
+H_1: \mu_t < \mu_n
+$$
+```{r, fig.width=18, fig.height=6} 
+se_one_sided <- t_decision("study efficiency", study_effic_t_stat, study_effic_df, 0.10, "less than", "One-Sided")
+
+# Utilized AI to create the following graph:
+se_one_sided <- t_decision(
+  "study efficiency",
+  study_effic_t_stat,
+  study_effic_df,
+  0.10,
+  "less than",
+  "One-Sided"
+)
+
+# Utilized AI to create the following graph:
+
+x_min <- min(
+  -4,
+  se_two_sided$t_crit_left,
+  se_one_sided$t_crit_left,
+  se_two_sided$test_stat
+) - 0.5
+
+x_max <- max(
+  4,
+  se_two_sided$t_crit_right,
+  se_two_sided$test_stat
+) + 0.5
+
+x_vals <- seq(x_min, x_max, length.out = 2000)
+
+study_effic_graph_data <- data.frame(
+  x = x_vals,
+  y = dt(x_vals, df = se_two_sided$df)
+)
+
+# Labels for the x-axis points
+# y_point keeps the dots on the x-axis.
+# y_label places the text labels below the x-axis.
+se_axis_labels <- data.frame(
+  x = c(
+    se_two_sided$t_crit_left,
+    se_one_sided$t_crit_left,
+    se_two_sided$t_crit_right,
+    se_two_sided$test_stat
+  ),
+  y_point = c(0, 0, 0, 0),
+  y_label = c(-0.06, -0.09, -0.06, -0.06),
+  label = c(
+    paste0("-t crit\n", round(se_two_sided$t_crit_left, 3)),
+    paste0("1-sided crit\n", round(se_one_sided$t_crit_left, 3)),
+    paste0("+t crit\n", round(se_two_sided$t_crit_right, 3)),
+    paste0("test stat\n", round(se_two_sided$test_stat, 3))
+  )
+)
+
+ggplot(study_effic_graph_data, aes(x = x, y = y)) +
+  
+  # Two-sided rejection regions
+  geom_area(
+    data = subset(study_effic_graph_data, x <= se_two_sided$t_crit_left),
+    aes(x = x, y = y),
+    fill = "red",
+    alpha = 0.25
+  ) +
+  geom_area(
+    data = subset(study_effic_graph_data, x >= se_two_sided$t_crit_right),
+    aes(x = x, y = y),
+    fill = "red",
+    alpha = 0.25
+  ) +
+  
+  # One-sided rejection region
+  geom_area(
+    data = subset(study_effic_graph_data, x <= se_one_sided$t_crit_left),
+    aes(x = x, y = y),
+    fill = "blue",
+    alpha = 0.25
+  ) +
+  
+  # t-distribution curve
+  geom_line(linewidth = 1) +
+  
+  # Bounded critical value and test statistic lines
+  geom_segment(
+    aes(
+      x = se_two_sided$t_crit_left,
+      xend = se_two_sided$t_crit_left,
+      y = 0,
+      yend = dt(se_two_sided$t_crit_left, df = se_two_sided$df)
+    ),
+    linetype = "dashed",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = se_two_sided$t_crit_right,
+      xend = se_two_sided$t_crit_right,
+      y = 0,
+      yend = dt(se_two_sided$t_crit_right, df = se_two_sided$df)
+    ),
+    linetype = "dashed",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = se_one_sided$t_crit_left,
+      xend = se_one_sided$t_crit_left,
+      y = 0,
+      yend = dt(se_one_sided$t_crit_left, df = se_one_sided$df)
+    ),
+    linetype = "dotdash",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = se_two_sided$test_stat,
+      xend = se_two_sided$test_stat,
+      y = 0,
+      yend = dt(se_two_sided$test_stat, df = se_two_sided$df)
+    ),
+    linetype = "solid",
+    linewidth = 1.1,
+    inherit.aes = FALSE
+  ) +
+  
+  # Points on the x-axis
+  geom_point(
+    data = se_axis_labels,
+    aes(x = x, y = y_point),
+    size = 2.5,
+    inherit.aes = FALSE
+  ) +
+  
+  # Labels below the x-axis
+  geom_text(
+    data = se_axis_labels,
+    aes(x = x, y = y_label, label = label),
+    vjust = 0,
+    size = 3,
+    inherit.aes = FALSE
+  ) +
+  
+  labs(
+    title = "Study Efficiency: T-Distribution",
+    subtitle = paste0(
+      "Two-sided rejection regions: red (each tail has area alpha/2 = ",
+      se_two_sided$alpha / 2,
+      "); One-sided rejection region: blue (area alpha = ",
+      se_one_sided$alpha,
+      ")"
+    ),
+    x = "t-value",
+    y = "Density"
+  ) +
+  
+  expand_limits(y = 0.42) +
+  coord_cartesian(xlim = c(x_min, x_max), ylim = c(-0.1, 0.42)) +
+  theme_minimal() +
+  theme(
+    plot.margin = margin(10, 10, 25, 10)
+  )
+```
+
+## Library Visits Per Week - Pooled T-Test
+$$
+H_0: \mu_t = \mu_n
+$$
+$$
+H_1: \mu_t > \mu_n
+$$
+
+```{r, fig.width=16, fig.height=6}
+lv_one_sided <- t_decision("library visits per week", lib_t_stat, lib_df, 0.10, "greater than", "One-Sided")
+
+# Utilized AI to create the following graph:
+x_min <- min(
+  -4,
+  lv_two_sided$t_crit_left,
+  lv_two_sided$test_stat
+) - 0.5
+
+x_max <- max(
+  4,
+  lv_two_sided$t_crit_right,
+  lv_one_sided$t_crit_right,
+  lv_two_sided$test_stat
+) + 0.5
+
+x_vals <- seq(x_min, x_max, length.out = 2000)
+
+lib_visits_graph_data <- data.frame(
+  x = x_vals,
+  y = dt(x_vals, df = lv_two_sided$df)
+)
+
+# Labels for the x-axis points
+# y_point keeps the dots on the x-axis.
+# y_label places the text labels below the x-axis.
+lv_axis_labels <- data.frame(
+  x = c(
+    lv_two_sided$t_crit_left,
+    lv_one_sided$t_crit_right,
+    lv_two_sided$t_crit_right,
+    lv_two_sided$test_stat
+  ),
+  y_point = c(0, 0, 0, 0),
+  y_label = c(-0.06, -0.08, -0.06, -0.06),
+  label = c(
+    paste0("-t crit\n", round(lv_two_sided$t_crit_left, 3)),
+    paste0("1-sided crit\n", round(lv_one_sided$t_crit_right, 3)),
+    paste0("+t crit\n", round(lv_two_sided$t_crit_right, 3)),
+    paste0("test stat\n", round(lv_two_sided$test_stat, 3))
+  )
+)
+
+ggplot(lib_visits_graph_data, aes(x = x, y = y)) +
+  
+  # Two-sided rejection regions
+  geom_area(
+    data = subset(lib_visits_graph_data, x <= lv_two_sided$t_crit_left),
+    aes(x = x, y = y),
+    fill = "red",
+    alpha = 0.25
+  ) +
+  geom_area(
+    data = subset(lib_visits_graph_data, x >= lv_two_sided$t_crit_right),
+    aes(x = x, y = y),
+    fill = "red",
+    alpha = 0.25
+  ) +
+  
+  # One-sided rejection region
+  geom_area(
+    data = subset(lib_visits_graph_data, x >= lv_one_sided$t_crit_right),
+    aes(x = x, y = y),
+    fill = "blue",
+    alpha = 0.25
+  ) +
+  
+  # t-distribution curve
+  geom_line(linewidth = 1) +
+  
+  # Bounded critical value and test statistic lines
+  geom_segment(
+    aes(
+      x = lv_two_sided$t_crit_left,
+      xend = lv_two_sided$t_crit_left,
+      y = 0,
+      yend = dt(lv_two_sided$t_crit_left, df = lv_two_sided$df)
+    ),
+    linetype = "dashed",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = lv_two_sided$t_crit_right,
+      xend = lv_two_sided$t_crit_right,
+      y = 0,
+      yend = dt(lv_two_sided$t_crit_right, df = lv_two_sided$df)
+    ),
+    linetype = "dashed",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = lv_one_sided$t_crit_right,
+      xend = lv_one_sided$t_crit_right,
+      y = 0,
+      yend = dt(lv_one_sided$t_crit_right, df = lv_one_sided$df)
+    ),
+    linetype = "dotdash",
+    linewidth = 0.8,
+    inherit.aes = FALSE
+  ) +
+  geom_segment(
+    aes(
+      x = lv_two_sided$test_stat,
+      xend = lv_two_sided$test_stat,
+      y = 0,
+      yend = dt(lv_two_sided$test_stat, df = lv_two_sided$df)
+    ),
+    linetype = "solid",
+    linewidth = 1.1,
+    inherit.aes = FALSE
+  ) +
+  
+  # Points on the x-axis
+  geom_point(
+    data = lv_axis_labels,
+    aes(x = x, y = y_point),
+    size = 2.5,
+    inherit.aes = FALSE
+  ) +
+  
+  # Labels below the x-axis
+  geom_text(
+    data = lv_axis_labels,
+    aes(x = x, y = y_label, label = label),
+    vjust = 0,
+    size = 3,
+    inherit.aes = FALSE
+  ) +
+  
+  labs(
+    title = "Library Visits Per Week: T-Distribution",
+    subtitle = paste0(
+      "Two-sided rejection regions: red (each tail has area alpha/2 = ",
+      lv_two_sided$alpha / 2,
+      "); One-sided rejection region: blue (area alpha = ",
+      lv_one_sided$alpha,
+      ")"
+    ),
+    x = "t-value",
+    y = "Density"
+  ) +
+  
+  expand_limits(y = 0.42) +
+  coord_cartesian(xlim = c(x_min, x_max), ylim = c(-0.1, 0.42)) +
+  theme_minimal() +
+  theme(
+    plot.margin = margin(10, 10, 25, 10)
+  )
+```
+
+# Hypothesis Testing: Homogeneity
+## Looking Back at The Density Plots - Comparing the Distributions of Each Variable Across Study Categories Could Provide Meaningful Insight
+### For each variable, the traditional and non-traditional student data was combined. That data was ordered, and divided into three separate groups. The ends of each group create bounds for low, middle, and high. 
+### After the variable is separated by category, we will count how many values fall into low, middle, and high. 
+```{r} 
+
+distribution_homogeneity_test <- function(variable_name, x, group, alpha = 0.10, num_groups = 3) {
+  
+  # Remove missing values
+  clean_data <- data.frame(
+    x = x,
+    group = group
+  )
+  
+  clean_data <- clean_data[!is.na(clean_data$x) & !is.na(clean_data$group), ]
+  
+  # Create distribution categories using combined-sample quantiles
+  probs <- seq(0, 1, length.out = num_groups + 1)
+  breaks <- quantile(clean_data$x, probs = probs, na.rm = TRUE)
+  
+  # Remove duplicate break points if needed
+  breaks <- unique(breaks)
+  
+  # Make sure all values are included
+  breaks[1] <- -Inf
+  breaks[length(breaks)] <- Inf
+  
+  # Create group labels
+  if ((length(breaks) - 1) == 3) {
+    labels <- c("Low", "Middle", "High")
+  } else if ((length(breaks) - 1) == 4) {
+    labels <- c("Low", "Lower-Middle", "Upper-Middle", "High")
+  } else {
+    labels <- paste0("Group ", 1:(length(breaks) - 1))
+  }
+  
+  clean_data$distribution_group <- cut(
+    clean_data$x,
+    breaks = breaks,
+    include.lowest = TRUE,
+    labels = labels
+  )
+  
+  # Observed contingency table
+  observed <- table(clean_data$group, clean_data$distribution_group)
+  
+  # Row totals, column totals, and grand total
+  row_totals <- rowSums(observed)
+  column_totals <- colSums(observed)
+  grand_total <- sum(observed)
+  
+  # Expected counts
+  expected <- outer(row_totals, column_totals) / grand_total
+  
+  # Chi-square statistic
+  Q_stat <- sum((observed - expected)^2 / expected)
+  
+  # Degrees of freedom
+  r <- nrow(observed)
+  c <- ncol(observed)
+  df <- (r - 1) * (c - 1)
+  
+  # Critical value and p-value
+  Q_crit <- qchisq(1 - alpha, df)
+  p_value <- pchisq(Q_stat, df, lower.tail = FALSE)
+  
+  reject <- Q_stat > Q_crit
+  
+  cat("Observed counts:\n")
+  print(observed)
+  
+  cat("\nExpected counts:\n")
+  print(round(expected, 3))
+  
+  cat("\nQ statistic:", round(Q_stat, 4), "\n")
+  cat("Critical value:", round(Q_crit, 4), "\n")
+  cat("Degrees of freedom:", df, "\n")
+  cat("P-value:", format.pval(p_value, digits = 6, eps = .Machine$double.xmin), "\n")
+  
+  if (reject) {
+    cat("\nReject the null hypothesis.\n")
+    cat("There is significant evidence that the distribution of", variable_name,
+        "differs across student categories.\n")
+  } else {
+    cat("\nFail to reject the null hypothesis.\n")
+    cat("There is not significant evidence that the distribution of", variable_name,
+        "differs across student categories.\n")
+  }
+  
+  return(list(
+    variable = variable_name,
+    observed = observed,
+    expected = expected,
+    Q_stat = Q_stat,
+    Q_crit = Q_crit,
+    df = df,
+    alpha = alpha,
+    p_value = p_value,
+    reject = reject,
+    clean_data = clean_data
+  ))
+}
+```
+
+## Work Study Balance - Chi-Square Homogeneity Test
+$$
+H_0: p_{ti} = p_{ni}, \quad i = 1,2,3
+$$
+
+$$
+H_1: p_{ti} \ne p_{ni} \text{ for at least one } i
+$$
+```{r}
+ws_dist_test <- distribution_homogeneity_test(
+  variable_name = "Work Study Balance",
+  x = study_data$work_study_balance,
+  group = study_data$student_category,
+  alpha = 0.10
+)
+```
+
+# 
+
+## Study Efficiency - Chi-Square Homogeneity Test
+$$
+H_0: p_{ti} = p_{ni}, \quad i = 1,2,3
+$$
+$$
+H_1: p_{ti} \ne p_{ni} \text{ for at least one } i
+$$
+```{r}
+se_dist_test <- distribution_homogeneity_test(
+  variable_name = "Study Efficiency",
+  x = study_data$study_efficiency,
+  group = study_data$student_category,
+  alpha = 0.10
+)
+```
+
+## Library Visits Per Week - Homogeneity Test
+$$
+H_0: p_{ti} = p_{ni}, \quad i = 1,2,3
+$$
+$$
+H_1: p_{ti} \ne p_{ni} \text{ for at least one } i
+$$
+
+```{r}
+lv_dist_test <- distribution_homogeneity_test(
+  variable_name = "Library Visits Per Week",
+  x = study_data$library_visits_week,
+  group = study_data$student_category,
+  alpha = 0.10,
+  num_groups = 3
+)
+
+```
+
